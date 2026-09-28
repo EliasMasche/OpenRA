@@ -42,7 +42,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new EditorActorLayer(this); }
 	}
 
-	public class EditorActorLayer : IWorldLoaded, ITickRender, IRender, IRadarSignature, ICreatePlayers, IRenderAnnotations, INotifyActorDisposing
+	public class EditorActorLayer : IWorldRendererLoaded, ITickRender, IRender, IRadarSignature, ICreatePlayers, IRenderAnnotations, INotifyActorDisposing
 	{
 		const string ActorPrefix = "Actor";
 		const string PlayerSpawnName = "mpspawn";
@@ -72,7 +72,7 @@ namespace OpenRA.Mods.Common.Traits
 			w.SetWorldOwner(new Player(w, null, worldOwner, playerRandom));
 		}
 
-		public void WorldLoaded(World world, WorldRenderer wr)
+		void IWorldRendererLoaded.WorldRendererLoaded(World world, WorldRenderer wr)
 		{
 			worldRenderer = wr;
 

@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using OpenRA.Hosting;
 
 namespace OpenRA
 {
@@ -60,6 +61,9 @@ namespace OpenRA
 			Log.AddChannel("debug", null);
 
 			Game.InitializeSettings(Arguments.Empty);
+
+			// Before ModData: its manifest modules read the host.
+			Game.InitializeHost(HostProfile.Tooling);
 
 			var envModSearchPaths = Environment.GetEnvironmentVariable("MOD_SEARCH_PATHS");
 			var modSearchPaths = !string.IsNullOrWhiteSpace(envModSearchPaths) ?

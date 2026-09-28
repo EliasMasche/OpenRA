@@ -370,8 +370,17 @@ namespace OpenRA.Traits
 	[RequireExplicitImplementation]
 	public interface INotifySelection { void SelectionChanged(); }
 
-	public interface IWorldLoaded { void WorldLoaded(World w, WorldRenderer wr); }
-	public interface IPostWorldLoaded { void PostWorldLoaded(World w, WorldRenderer wr); }
+	public interface IWorldLoaded { void WorldLoaded(World w); }
+	public interface IPostWorldLoaded { void PostWorldLoaded(World w); }
+
+	/// <summary>
+	/// Receives the renderer while the world loads. Only a host with a display calls it, so a world
+	/// without one never reaches these traits. It runs immediately before the same trait's
+	/// <see cref="IWorldLoaded"/>.
+	/// </summary>
+	[RequireExplicitImplementation]
+	public interface IWorldRendererLoaded { void WorldRendererLoaded(World w, WorldRenderer wr); }
+
 	public interface INotifyGameLoading { void GameLoading(World w); }
 	public interface INotifyGameLoaded { void GameLoaded(World w); }
 	public interface INotifyGameSaved { void GameSaved(World w, bool isAutoSave); }

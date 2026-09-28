@@ -85,7 +85,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new SmudgeLayer(init.Self, this); }
 	}
 
-	public class SmudgeLayer : IRenderOverlay, IWorldLoaded, ITickRender, INotifyActorDisposing
+	public class SmudgeLayer : IRenderOverlay, IWorldRendererLoaded, ITickRender, INotifyActorDisposing
 	{
 		struct Smudge
 		{
@@ -122,7 +122,7 @@ namespace OpenRA.Mods.Common.Traits
 			world.Map.Height.CellEntryChanged += RemoveUnacceptableSmudgeOnCellChange;
 		}
 
-		public void WorldLoaded(World w, WorldRenderer wr)
+		void IWorldRendererLoaded.WorldRendererLoaded(World w, WorldRenderer wr)
 		{
 			var sprites = smudges.Values.SelectMany(v => Exts.MakeArray(v.Length, x => v.GetSprite(x))).ToList();
 			var sheet = sprites[0].Sheet;

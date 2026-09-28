@@ -12,6 +12,7 @@
 using System.Collections.Frozen;
 using System.Linq;
 using OpenRA.Graphics;
+using OpenRA.Hosting;
 using OpenRA.Mods.Common.Traits;
 using OpenRA.Scripting;
 using OpenRA.Traits;
@@ -28,10 +29,11 @@ namespace OpenRA.Mods.Common.Scripting
 		public override object Create(ActorInitializer init) { return new LuaScript(this); }
 	}
 
-	public class LuaScript : ITick, IWorldLoaded, INotifyActorDisposing
+	public class LuaScript : ITick, IWorldRendererLoaded, IWorldLoaded, INotifyActorDisposing
 	{
 		readonly LuaScriptInfo info;
 		public ScriptContext Context;
+		WorldRenderer worldRenderer;
 		bool disposed;
 
 		public LuaScript(LuaScriptInfo info)
@@ -39,8 +41,17 @@ namespace OpenRA.Mods.Common.Scripting
 			this.info = info;
 		}
 
-		void IWorldLoaded.WorldLoaded(World world, WorldRenderer worldRenderer)
+		void IWorldRendererLoaded.WorldRendererLoaded(World world, WorldRenderer wr)
 		{
+			worldRenderer = wr;
+		}
+
+		void IWorldLoaded.WorldLoaded(World world)
+		{
+			// Map scripts drive the camera and the UI, so they need the renderer delivered just before this.
+			if (!Game.Host.Profile.HasDisplay)
+				throw new HostPortionException(Game.Host.Profile, "Lua map scripts need a display.");
+
 			var scripts = info.Scripts ?? Enumerable.Empty<string>();
 			Context = new ScriptContext(world, worldRenderer, scripts);
 			Context.WorldLoaded();

@@ -60,7 +60,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new TerrainRenderer(init.World); }
 	}
 
-	public sealed class TerrainRenderer : IRenderTerrain, IWorldLoaded, INotifyActorDisposing, ITiledTerrainRenderer
+	public sealed class TerrainRenderer : IRenderTerrain, IWorldRendererLoaded, INotifyActorDisposing, ITiledTerrainRenderer
 	{
 		readonly Map map;
 		TerrainSpriteLayer spriteLayer;
@@ -79,7 +79,7 @@ namespace OpenRA.Mods.Common.Traits
 			tileCache = new DefaultTileCache(terrainInfo);
 		}
 
-		void IWorldLoaded.WorldLoaded(World world, WorldRenderer wr)
+		void IWorldRendererLoaded.WorldRendererLoaded(World world, WorldRenderer wr)
 		{
 			worldRenderer = wr;
 			spriteLayer = new TerrainSpriteLayer(world, wr, tileCache.MissingTile, BlendMode.Alpha, world.Type != WorldType.Editor);

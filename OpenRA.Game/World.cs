@@ -17,6 +17,7 @@ using System.Linq;
 using OpenRA.Effects;
 using OpenRA.FileFormats;
 using OpenRA.Graphics;
+using OpenRA.Hosting;
 using OpenRA.Network;
 using OpenRA.Orders;
 using OpenRA.Primitives;
@@ -257,7 +258,7 @@ namespace OpenRA
 			ScreenMap.Remove(self);
 		}
 
-		public void LoadComplete(WorldRenderer wr)
+		public void LoadComplete(IWorldPresentation presentation)
 		{
 			if (IsLoadingGameSave)
 			{
@@ -268,23 +269,12 @@ namespace OpenRA
 			}
 
 			// ScreenMap must be initialized before anything else
-			using (new PerfTimer("ScreenMap.WorldLoaded"))
-				ScreenMap.WorldLoaded(this, wr);
+			using (new PerfTimer("ScreenMap.WorldRendererLoaded"))
+				presentation.Attach(this, ScreenMap);
 
-			foreach (var iwl in WorldActor.TraitsImplementing<IWorldLoaded>())
-			{
-				// These have already been initialized
-				if (iwl == ScreenMap)
-					continue;
-
-				using (new PerfTimer(iwl.GetType().Name + ".WorldLoaded"))
-					iwl.WorldLoaded(this, wr);
-			}
-
+			NotifyWorldLoaded(WorldActor, presentation);
 			foreach (var p in Players)
-				foreach (var iwl in p.PlayerActor.TraitsImplementing<IWorldLoaded>())
-					using (new PerfTimer(iwl.GetType().Name + ".WorldLoaded"))
-						iwl.WorldLoaded(this, wr);
+				NotifyWorldLoaded(p.PlayerActor, presentation);
 
 			foreach (var player in Players)
 				gameInfo.AddPlayer(player, OrderManager.LobbyInfo);
@@ -297,16 +287,38 @@ namespace OpenRA
 				nc.Recorder.Metadata = new ReplayMetadata(gameInfo);
 		}
 
-		public void PostLoadComplete(WorldRenderer wr)
+		/// <summary>
+		/// One pass over the actor's traits in construct order, so each trait's renderer half
+		/// runs immediately before its simulation half.
+		/// </summary>
+		void NotifyWorldLoaded(Actor actor, IWorldPresentation presentation)
+		{
+			foreach (var trait in actor.TraitsImplementing<object>())
+			{
+				// ScreenMap receives the renderer first, before any other trait.
+				if (trait == ScreenMap)
+					continue;
+
+				if (trait is IWorldRendererLoaded rendererLoaded)
+					using (new PerfTimer(trait.GetType().Name + ".WorldRendererLoaded"))
+						presentation.Attach(this, rendererLoaded);
+
+				if (trait is IWorldLoaded loaded)
+					using (new PerfTimer(trait.GetType().Name + ".WorldLoaded"))
+						loaded.WorldLoaded(this);
+			}
+		}
+
+		public void PostLoadComplete()
 		{
 			foreach (var iwl in WorldActor.TraitsImplementing<IPostWorldLoaded>())
 				using (new PerfTimer(iwl.GetType().Name + ".PostWorldLoaded"))
-					iwl.PostWorldLoaded(this, wr);
+					iwl.PostWorldLoaded(this);
 
 			foreach (var p in Players)
 				foreach (var iwl in p.PlayerActor.TraitsImplementing<IPostWorldLoaded>())
 					using (new PerfTimer(iwl.GetType().Name + ".PostWorldLoaded"))
-						iwl.PostWorldLoaded(this, wr);
+						iwl.PostWorldLoaded(this);
 		}
 
 		public void SetWorldOwner(Player p)

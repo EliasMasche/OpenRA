@@ -98,7 +98,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new ResourceRenderer(init.Self, this); }
 	}
 
-	public class ResourceRenderer : IResourceRenderer, IWorldLoaded, IRenderOverlay, ITickRender, INotifyActorDisposing, IRadarTerrainLayer
+	public class ResourceRenderer : IResourceRenderer, IWorldRendererLoaded, IRenderOverlay, ITickRender, INotifyActorDisposing, IRadarTerrainLayer
 	{
 		protected readonly ResourceRendererInfo Info;
 		protected readonly IResourceLayer ResourceLayer;
@@ -136,7 +136,7 @@ namespace OpenRA.Mods.Common.Traits
 				dirty.Add(cell);
 		}
 
-		protected virtual void WorldLoaded(World w, WorldRenderer wr)
+		protected virtual void WorldRendererLoaded(World w, WorldRenderer wr)
 		{
 			foreach (var kv in Variants)
 			{
@@ -181,7 +181,7 @@ namespace OpenRA.Mods.Common.Traits
 			}
 		}
 
-		void IWorldLoaded.WorldLoaded(World w, WorldRenderer wr) { WorldLoaded(w, wr); }
+		void IWorldRendererLoaded.WorldRendererLoaded(World w, WorldRenderer wr) { WorldRendererLoaded(w, wr); }
 
 		protected RendererCellContents CreateRenderCellContents(WorldRenderer wr, ResourceLayerContents contents, CPos cell)
 		{

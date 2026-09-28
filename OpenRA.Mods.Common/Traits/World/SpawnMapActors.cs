@@ -11,7 +11,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using OpenRA.Graphics;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
@@ -25,7 +24,7 @@ namespace OpenRA.Mods.Common.Traits
 		public Dictionary<string, Actor> Actors = [];
 		public uint LastMapActorID { get; private set; }
 
-		public void WorldLoaded(World world, WorldRenderer wr)
+		public void WorldLoaded(World world)
 		{
 			var preventMapSpawns = world.WorldActor.TraitsImplementing<IPreventMapSpawn>()
 				.Concat(world.WorldActor.Owner.PlayerActor.TraitsImplementing<IPreventMapSpawn>())

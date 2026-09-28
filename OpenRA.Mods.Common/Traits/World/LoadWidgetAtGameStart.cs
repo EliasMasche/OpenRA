@@ -37,7 +37,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override object Create(ActorInitializer init) { return new LoadWidgetAtGameStart(this); }
 	}
 
-	public class LoadWidgetAtGameStart : IWorldLoaded, INotifyGameLoading, INotifyGameLoaded
+	public class LoadWidgetAtGameStart : IWorldRendererLoaded, INotifyGameLoading, INotifyGameLoaded
 	{
 		readonly LoadWidgetAtGameStartInfo info;
 		Widget root;
@@ -59,7 +59,7 @@ namespace OpenRA.Mods.Common.Traits
 			});
 		}
 
-		void IWorldLoaded.WorldLoaded(World world, WorldRenderer wr)
+		void IWorldRendererLoaded.WorldRendererLoaded(World world, WorldRenderer wr)
 		{
 			if (!world.IsLoadingGameSave && info.ClearRoot)
 				Ui.ResetAll();
