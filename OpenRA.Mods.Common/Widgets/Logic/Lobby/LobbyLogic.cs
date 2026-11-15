@@ -500,7 +500,12 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				orderManager.LobbyInfo.Slots.Any(sl => sl.Value.Required && orderManager.LobbyInfo.ClientInSlot(sl.Key) == null) ||
 				orderManager.LobbyInfo.Slots.All(sl => orderManager.LobbyInfo.ClientInSlot(sl.Key) == null) ||
 				(!orderManager.LobbyInfo.GlobalSettings.EnableSingleplayer && orderManager.LobbyInfo.NonBotPlayers.Count() < 2) ||
-				insufficientPlayerSpawns;
+				insufficientPlayerSpawns || AnyPlayerWithoutCopy() || orderManager.LobbyInfo.EmptySavedSlots().Any();
+
+			// A save that loads from copies starts only when each person in the lobby has a copy. Also, each slot that
+			// the save holds for a person must have a person.
+			bool AnyPlayerWithoutCopy() => LobbyUtils.LoadsFromCopies(orderManager) &&
+				orderManager.LobbyInfo.NonBotClients.Any(c => !c.HasSaveCopy);
 
 			var startGameButton = lobby.GetOrNull<ButtonWidget>("START_GAME_BUTTON");
 			if (startGameButton != null)
@@ -816,7 +821,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 					var join = template.Get<ButtonWidget>("JOIN");
 					join.IsVisible = () => !slot.Closed;
-					join.IsDisabled = () => orderManager.LocalClient.IsReady || LobbyUtils.HoldsSave(orderManager);
+					join.IsDisabled = () => orderManager.LocalClient.IsReady || LobbyUtils.SaveRefusesSlot(orderManager, key);
 					join.OnClick = () => orderManager.IssueOrder(Order.Command("slot " + key));
 				}
 				else if ((client.Index == orderManager.LocalClient.Index) ||
@@ -945,7 +950,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 				var btn = spec.Get<ButtonWidget>("SPECTATE");
 				btn.OnClick = () => orderManager.IssueOrder(Order.Command("spectate"));
-				btn.IsDisabled = () => orderManager.LocalClient.IsReady || LobbyUtils.HoldsSave(orderManager);
+				btn.IsDisabled = () => orderManager.LocalClient.IsReady || LobbyUtils.SaveRefusesSpectator(orderManager);
 				btn.IsVisible = () => orderManager.LobbyInfo.GlobalSettings.AllowSpectators
 					|| orderManager.LocalClient.IsAdmin;
 
