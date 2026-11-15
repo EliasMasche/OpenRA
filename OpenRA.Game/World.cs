@@ -27,6 +27,13 @@ namespace OpenRA
 {
 	public enum WorldType { Regular, Shellmap, Editor }
 
+	/// <summary>
+	/// Where the actors that a world starts with come from. From its map: the actors that the map places, the first
+	/// units of each player, and the bridges that its tiles show. From a snapshot: none at the start, because the
+	/// snapshot holds every actor.
+	/// </summary>
+	public enum StartupActors { FromMap, FromSnapshot }
+
 	public sealed partial class World : IDisposable
 	{
 		internal readonly TraitDictionary TraitDict = new();
@@ -173,11 +180,12 @@ namespace OpenRA
 
 		public bool RulesContainTemporaryBlocker { get; }
 
-		bool wasLoadingGameSave;
+		public readonly StartupActors StartupActors;
 
 		internal World(Map map, ModData modData, OrderManager orderManager, WorldType type)
 		{
 			Type = type;
+			StartupActors = orderManager.StartupActors;
 			OrderManager = orderManager;
 			this.modData = modData;
 			Map = map;
@@ -259,10 +267,14 @@ namespace OpenRA
 
 		public void LoadComplete(WorldRenderer wr)
 		{
-			if (IsLoadingGameSave)
+			// A snapshot loads before the first tick, and its reader turns the sounds off while it writes the world.
+			// Each tick of a replay of the orders makes sounds, so they stay off until the replay is complete.
+			if (IsLoadingGameSave || StartupActors == StartupActors.FromSnapshot)
 			{
-				wasLoadingGameSave = true;
-				Game.Sound.DisableAllSounds = true;
+				IsResumingSave = true;
+				if (IsLoadingGameSave)
+					Game.Sound.DisableAllSounds = true;
+
 				foreach (var nsr in WorldActor.TraitsImplementing<INotifyGameLoading>())
 					nsr.GameLoading(this);
 			}
@@ -282,7 +294,7 @@ namespace OpenRA
 					using (new PerfTimer(iwl.GetType().Name + ".WorldLoaded"))
 						iwl.WorldLoaded(this, wr);
 
-				if (trait is ICreateStartupActors creator)
+				if (StartupActors == StartupActors.FromMap && trait is ICreateStartupActors creator)
 					using (new PerfTimer(creator.GetType().Name + ".CreateStartupActors"))
 						creator.CreateStartupActors(this);
 			}
@@ -418,7 +430,7 @@ namespace OpenRA
 
 		public void Tick()
 		{
-			if (wasLoadingGameSave && !IsLoadingGameSave)
+			if (IsResumingSave && !IsLoadingGameSave)
 			{
 				foreach (var kv in gameSaveTraitData)
 				{
@@ -434,11 +446,15 @@ namespace OpenRA
 
 				gameSaveTraitData.Clear();
 
+				// The renderers of the shroud and the radar show the cells of the loaded world.
+				foreach (var p in Players)
+					p.Shroud.RaiseAllCellsChanged();
+
 				Game.Sound.DisableAllSounds = false;
 				foreach (var nsr in WorldActor.TraitsImplementing<INotifyGameLoaded>())
 					nsr.GameLoaded(this);
 
-				wasLoadingGameSave = false;
+				IsResumingSave = false;
 			}
 
 			// Allow users to pause the shellmap via the settings menu
@@ -479,10 +495,9 @@ namespace OpenRA
 			return null;
 		}
 
-		uint nextAID = 0;
 		internal uint NextAID()
 		{
-			return nextAID++;
+			return NextActorId++;
 		}
 
 		public int SyncHash()
