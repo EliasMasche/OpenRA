@@ -34,7 +34,8 @@ namespace OpenRA.Mods.Common.Traits.Render
 		public override object Create(ActorInitializer init) { return new WithSupportPowerActivationOverlay(init.Self, this); }
 	}
 
-	public class WithSupportPowerActivationOverlay : ConditionalTrait<WithSupportPowerActivationOverlayInfo>, INotifySupportPower
+	public class WithSupportPowerActivationOverlay : ConditionalTrait<WithSupportPowerActivationOverlayInfo>, INotifySupportPower,
+		IResumeAnimations
 	{
 		readonly Animation overlay;
 		bool visible;
@@ -62,6 +63,11 @@ namespace OpenRA.Mods.Common.Traits.Render
 		{
 			visible = true;
 			overlay.PlayThen(overlay.CurrentSequence.Name, () => visible = false);
+		}
+
+		void IResumeAnimations.ResumeAnimations(Actor self)
+		{
+			overlay.ContinueThen(() => visible = false);
 		}
 	}
 }

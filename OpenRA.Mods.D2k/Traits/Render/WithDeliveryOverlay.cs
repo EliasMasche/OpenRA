@@ -36,7 +36,7 @@ namespace OpenRA.Mods.D2k.Traits.Render
 		public override object Create(ActorInitializer init) { return new WithDeliveryOverlay(init.Self, this); }
 	}
 
-	public class WithDeliveryOverlay : PausableConditionalTrait<WithDeliveryOverlayInfo>, INotifyDelivery
+	public class WithDeliveryOverlay : PausableConditionalTrait<WithDeliveryOverlayInfo>, INotifyDelivery, IResumeAnimations
 	{
 		readonly AnimationWithOffset anim;
 		bool delivering;
@@ -68,5 +68,10 @@ namespace OpenRA.Mods.D2k.Traits.Render
 
 		void INotifyDelivery.IncomingDelivery(Actor self) { delivering = true; PlayDeliveryOverlay(); }
 		void INotifyDelivery.Delivered(Actor self) { delivering = false; }
+
+		void IResumeAnimations.ResumeAnimations(Actor self)
+		{
+			PlayDeliveryOverlay();
+		}
 	}
 }
